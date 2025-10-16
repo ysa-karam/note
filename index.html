@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Notes — مفكرتك (أسود رمادي فخم)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#07070a; --bg2:#0b0d12; --card:rgba(255,255,255,0.03);
+      --muted:#9aa4b2; --accent:#7c7f84; --glass:rgba(255,255,255,0.04);
+      --success:#16a34a; --danger:#ef4444; --info:#60a5fa;
+      --card-radius:14px; --gap:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:'Cairo',system-ui,Segoe UI,Roboto,'Noto Sans Arabic';background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#e6eef6}
+
+    /* layout */
+    .wrap{min-height:100vh;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(180deg,#1f2937,#111827);display:flex;align-items:center;justify-content:center;font-weight:700;color:#e6eef6;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .title{font-weight:700}
+
+    main{flex:1;display:grid;grid-template-columns:320px 1fr;gap:var(--gap);padding:0 22px 22px}
+
+    /* sidebar */
+    .sidebar{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.06));backdrop-filter:blur(6px);border-radius:var(--card-radius);padding:16px;border:1px solid var(--card)}
+    .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    button.btn{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:8px 10px;border-radius:10px;cursor:pointer;transition:all .16s}
+    button.btn:hover{transform:translateY(-3px);color:#fff;border-color:rgba(255,255,255,0.06)}
+    .btn.primary{background:#111318;border:none;color:#e6eef6}
+    .search{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--muted)}
+    .pagesGrid{margin-top:12px;display:grid;grid-template-columns:1fr;gap:10px;max-height:calc(100vh - 280px);overflow:auto;padding-right:6px}
+    .cardSmall{padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(0,0,0,0.04));border:1px solid rgba(255,255,255,0.02);display:flex;flex-direction:column}
+    .meta{font-size:12px;color:var(--muted)}
+
+    /* home (cards grid) */
+    #home{display:block;padding:18px}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+    .noteCard{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.06));border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 10px 30px rgba(2,6,23,0.6);cursor:pointer;transition:transform .18s,box-shadow .18s}
+    .noteCard:hover{transform:translateY(-8px);box-shadow:0 20px 40px rgba(2,6,23,0.8)}
+    .noteTitle{font-weight:600;margin-bottom:8px}
+    .noteExcerpt{color:var(--muted);font-size:14px;height:44px;overflow:hidden}
+
+    /* editor */
+    #editorView{display:none;flex-direction:column}
+    .editorHeader{display:flex;gap:12px;align-items:center}
+    .titleInput{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#e6eef6}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+    .editorArea{margin-top:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.03));padding:18px;border-radius:12px;min-height:60vh;overflow:auto}
+    .editorArea[contenteditable]{outline:none;color:#e6eef6}
+    .footerBar{display:flex;align-items:center;gap:8px;margin-top:12px}
+
+    /* toast */
+    .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-30px);min-width:240px;padding:12px 16px;border-radius:12px;backdrop-filter:blur(8px);display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(2,6,23,0.6);opacity:0;pointer-events:none;transition:all .28s}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .toast .icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .toast .text{font-size:14px;color:#eaf2ff}
+    .toast.info{background:linear-gradient(90deg,rgba(96,165,250,0.08),rgba(124,58,237,0.03));border:1px solid rgba(96,165,250,0.12)}
+    .toast.success{background:linear-gradient(90deg,rgba(34,197,94,0.08),rgba(16,185,129,0.03));border:1px solid rgba(34,197,94,0.12)}
+    .toast.danger{background:linear-gradient(90deg,rgba(239,68,68,0.08),rgba(249,115,22,0.03));border:1px solid rgba(239,68,68,0.12)}
+
+    /* responsive */
+    @media (max-width:1150px){
+      .cards{grid-template-columns:repeat(2,1fr)}
+      main{grid-template-columns:280px 1fr}
+    }
+    @media (max-width:900px){
+      main{grid-template-columns:1fr;padding:0 14px 18px}
+      .sidebar{order:2;height:auto}
+      .cards{grid-template-columns:1fr}
+      .noteCard{padding:12px}
+      header{padding:12px}
+    }
+    @media (max-width:480px){
+      .titleInput{font-size:16px;padding:10px}
+      .toolbar button{padding:8px}
+      .noteExcerpt{height:54px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">MY</div>
+        <div>
+          <div class="title">My Notes</div>
+          <div class="meta">مفكراتك — محفوظة محليًا</div>
+        </div>
+      </div>
+      <div>
+        <button id="goHomeBtn" class="btn">🏠 الرئيسية</button>
+        <button id="openEditorBtn" class="btn primary">✍️ افتح المُحرر</button>
+      </div>
+    </header>
+
+    <main>
+      <aside class="sidebar">
+        <div class="controls">
+          <button id="newBtn" class="btn primary">➕ جديد</button>
+          <button id="importBtn" class="btn">📤 استيراد</button>
+          <button id="downloadJson" class="btn">⬇️ تنزيل نسخة</button>
+        </div>
+
+        <input id="search" class="search" placeholder="ابحث عن مذكراتك..." />
+
+        <div class="pagesGrid" id="pagesList"></div>
+
+        <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin-top:12px">
+          <div>الصفحات: <span id="count">0</span></div>
+          <div id="lastAuto">آخر حفظ: —</div>
+        </div>
+      </aside>
+
+      <section>
+        <!-- Home / Cards -->
+        <div id="home">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h2 style="margin:0">لوحة الملاحظات</h2>
+            <div class="meta">اضغط على بطاقة لفتحها</div>
+          </div>
+          <div class="cards" id="cardsGrid"></div>
+        </div>
+
+        <!-- Editor -->
+        <div id="editorView">
+          <div class="editorHeader">
+            <input id="titleInput" class="titleInput" placeholder="عنوان المذكرة" />
+            <div class="toolbar">
+              <button id="saveBtn" class="btn">💾 حفظ</button>
+              <button id="autosaveToggle" class="btn">⏱️ حفظ تلقائي</button>
+              <button id="addLineBtn" class="btn">➕ سطر</button>
+              <button id="restoreBtn" class="btn">↩️ استرجاع</button>
+              <button id="exportBtn" class="btn">📄 PDF</button>
+              <button id="deleteBtn" class="btn">🗑️ حذف</button>
+            </div>
+          </div>
+
+          <div id="editorArea" class="editorArea" contenteditable="true">اكتب هنا...</div>
+
+          <div class="footerBar">
+            <div class="muted" id="status">حالة: غير محفوظ</div>
+            <div style="margin-left:auto;display:flex;gap:8px">
+              <button id="duplicateBtn" class="btn">نسخ</button>
+              <button id="backBtn" class="btn">↩️ رجوع</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite"><div class="icon">✓</div><div class="text">تم</div></div>
+    <input id="fileInput" type="file" accept="application/json" style="display:none" />
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    // State
+    const STORAGE_KEY = 'mp_notes_v1';
+    let pages = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let currentIndex = null; // index into pages
+    let autoSave = true; let autoSaveInterval = 5000; let autoTimer = null;
+
+    // DOM
+    const homeEl = document.getElementById('home');
+    const editorView = document.getElementById('editorView');
+    const cardsGrid = document.getElementById('cardsGrid');
+    const pagesList = document.getElementById('pagesList');
+    const titleInput = document.getElementById('titleInput');
+    const editorArea = document.getElementById('editorArea');
+    const countEl = document.getElementById('count');
+    const lastAutoEl = document.getElementById('lastAuto');
+
+    const toastEl = document.getElementById('toast'); const toastIcon = toastEl.querySelector('.icon'); const toastText = toastEl.querySelector('.text');
+
+    // buttons
+    const newBtn = document.getElementById('newBtn'); const importBtn = document.getElementById('importBtn'); const downloadJson = document.getElementById('downloadJson');
+    const fileInput = document.getElementById('fileInput'); const saveBtn = document.getElementById('saveBtn'); const autosaveToggle = document.getElementById('autosaveToggle');
+    const addLineBtn = document.getElementById('addLineBtn'); const restoreBtn = document.getElementById('restoreBtn'); const exportBtn = document.getElementById('exportBtn');
+    const deleteBtn = document.getElementById('deleteBtn'); const duplicateBtn = document.getElementById('duplicateBtn'); const backBtn = document.getElementById('backBtn');
+    const goHomeBtn = document.getElementById('goHomeBtn'); const openEditorBtn = document.getElementById('openEditorBtn');
+    const searchInput = document.getElementById('search');
+
+    // init
+    function init(){
+      if(!pages.length) createPage('صفحة جديدة','<p>اكتب ملاحظاتك هنا...</p>');
+      renderAll();
+      showHome();
+      startAutoSave();
+      attachEvents();
+    }
+
+    function attachEvents(){
+      newBtn.onclick = ()=>{ createPage(); showToast('تم إنشاء صفحة جديدة','info'); };
+      downloadJson.onclick = downloadBackup;
+      importBtn.onclick = ()=> fileInput.click();
+      fileInput.onchange = importFromFile;
+      saveBtn.onclick = manualSave;
+      autosaveToggle.onclick = ()=>{ autoSave = !autoSave; autosaveToggle.textContent = autoSave? '⏱️ حفظ تلقائي' : '⏸️ حفظ تلقائي (مغلق)'; if(autoSave) startAutoSave(); else stopAutoSave(); showToast(autoSave? 'تم تفعيل الحفظ التلقائي':'تم إيقاف الحفظ التلقائي','info'); };
+      addLineBtn.onclick = insertLine;
+      restoreBtn.onclick = restorePrev;
+      exportBtn.onclick = exportCurrentPDF;
+      deleteBtn.onclick = deleteCurrent;
+      duplicateBtn.onclick = duplicateCurrent;
+      backBtn.onclick = ()=>{ showHome(); };
+      goHomeBtn.onclick = ()=> showHome();
+      openEditorBtn.onclick = ()=>{ if(currentIndex===null) loadIndex(0); showEditor(); };
+      searchInput.addEventListener('input', renderAll);
+
+      titleInput.addEventListener('input', markDirty);
+      editorArea.addEventListener('input', markDirty);
+
+      window.addEventListener('beforeunload', ()=> saveAll());
+    }
+
+    // views
+    function showHome(){ homeEl.style.display='block'; editorView.style.display='none'; renderAll(); }
+    function showEditor(){ homeEl.style.display='none'; editorView.style.display='flex'; }
+
+    // CRUD
+    function uid(){ return 'n_'+Math.random().toString(36).slice(2,9); }
+    function now(){ return new Date().toISOString(); }
+
+    function createPage(title='صفحة جديدة', content='<p></p>'){ const p = {id:uid(), title, content, updated:now(), prevContent:content}; pages.unshift(p); saveAll(); currentIndex = 0; renderAll(); loadIndex(0); showEditor(); }
+
+    function loadIndex(i){ if(i<0||i>=pages.length) return; currentIndex = i; const p = pages[i]; titleInput.value = p.title; editorArea.innerHTML = p.content; document.getElementById('status').textContent='حالة: محليًا محفوظ'; }
+
+    function manualSave(){ if(currentIndex===null) return showToast('اختر صفحة أولاً','danger'); const p = pages[currentIndex]; p.prevContent = p.content; p.title = titleInput.value || 'بدون عنوان'; p.content = editorArea.innerHTML; p.updated = now(); saveAll(); showToast('تم الحفظ يدوياً','success'); lastAutoEl.textContent = 'آخر حفظ: ' + new Date(p.updated).toLocaleTimeString('ar-EG'); document.getElementById('status').textContent='حالة: محفوظ يدويًا'; renderAll(); }
+
+    function autoSaveOnce(){ if(currentIndex===null) return; const p = pages[currentIndex]; const t = titleInput.value||p.title; const c = editorArea.innerHTML; if(t===p.title && c===p.content) return; p.prevContent = p.content; p.title = t; p.content = c; p.updated = now(); saveAll(); lastAutoEl.textContent = 'آخر حفظ: ' + new Date(p.updated).toLocaleTimeString('ar-EG'); showToast('تم الحفظ التلقائي','success'); document.getElementById('status').textContent='حالة: محفوظ تلقائيًا'; renderAll(); }
+
+    function startAutoSave(){ stopAutoSave(); if(autoSave) autoTimer = setInterval(autoSaveOnce, autoSaveInterval); }
+    function stopAutoSave(){ if(autoTimer) clearInterval(autoTimer); autoTimer = null; }
+
+    function saveAll(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(pages)); }
+    function downloadBackup(){ const blob = new Blob([JSON.stringify(pages,null,2)],{type:'application/json'}); const u = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download='my-notes-backup.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); showToast('تم تنزيل النسخة','info'); }
+    function importFromFile(e){ const f = e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const data=JSON.parse(r.result); if(!Array.isArray(data)) throw new Error('ملف غير صالح'); pages=data; saveAll(); renderAll(); showToast('تم استيراد البيانات','info'); }catch(err){ alert('فشل الاستيراد: '+err.message); } }; r.readAsText(f,'utf-8'); e.target.value=''; }
+
+    function restorePrev(){ if(currentIndex===null) return showToast('اختر صفحة','danger'); const p=pages[currentIndex]; if(!p.prevContent) return showToast('لا توجد نسخة سابقة','danger'); if(!confirm('استرجاع النسخة السابقة؟')) return; editorArea.innerHTML = p.prevContent; p.content = p.prevContent; p.updated = now(); saveAll(); showToast('تم الاسترجاع','info'); renderAll(); }
+
+    function deleteCurrent(){ if(currentIndex===null) return showToast('اختر صفحة','danger'); if(!confirm('حذف الصفحة نهائيًا؟')) return; pages.splice(currentIndex,1); if(pages.length===0) createPage(); currentIndex = Math.max(0,currentIndex-1); saveAll(); renderAll(); showToast('تم الحذف','danger'); showHome(); }
+
+    function duplicateCurrent(){ if(currentIndex===null) return showToast('اختر صفحة','danger'); const p = pages[currentIndex]; const copy = {id:uid(), title:p.title+' (نسخة)', content:p.content, updated:now(), prevContent:p.content}; pages.splice(currentIndex+1,0,copy); saveAll(); renderAll(); showToast('تم النسخ','info'); }
+
+    // export to PDF
+    function exportCurrentPDF(){ if(currentIndex===null) return showToast('اختر صفحة','danger'); const p=pages[currentIndex]; const el=document.createElement('div'); el.innerHTML = `<div style="padding:20px;font-family:Arial;color:#041226;background:white"><h1>${escapeHtml(p.title)}</h1>${p.content}</div>`; html2pdf().set({margin:0.6,filename:`${sanitizeFileName(p.title)}.pdf`,html2canvas:{scale:2},jsPDF:{unit:'in',format:'a4',orientation:'portrait'}}).from(el).save(); }
+
+    // render
+    function renderAll(){ renderSidebarList(); renderCards(); countEl.textContent = pages.length; saveAll(); }
+    function renderSidebarList(){ pagesList.innerHTML=''; const q=searchInput.value.trim().toLowerCase(); pages.forEach((p,i)=>{ if(q && !( (p.title||'').toLowerCase().includes(q) || (stripHtml(p.content)||'').toLowerCase().includes(q) )) return; const el=document.createElement('div'); el.className='cardSmall'; el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong>${escapeHtml(p.title)}</strong><div class='meta'>${new Date(p.updated).toLocaleString('ar-EG')}</div></div><div class='meta' style='margin-top:8px'>${escapeHtml(stripText(p.content,80))}</div>`; el.onclick = ()=>{ loadIndex(i); showEditor(); }; pagesList.appendChild(el); }); }
+    function renderCards(){ cardsGrid.innerHTML=''; const q=searchInput.value.trim().toLowerCase(); pages.forEach((p,i)=>{ if(q && !( (p.title||'').toLowerCase().includes(q) || (stripHtml(p.content)||'').toLowerCase().includes(q) )) return; const c=document.createElement('div'); c.className='noteCard'; c.innerHTML = `<div class='noteTitle'>${escapeHtml(p.title)}</div><div class='noteExcerpt'>${escapeHtml(stripText(p.content,160))}</div><div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button class='btn' data-index='${i}' onclick='openFromCard(event,${i})'>افتح</button><button class='btn' data-index='${i}' onclick='deleteFromCard(event,${i})'>حذف</button></div>`; cardsGrid.appendChild(c); }); }
+
+    // helpers for card buttons (attach via window)
+    window.openFromCard = function(ev,i){ ev.stopPropagation(); loadIndex(i); showEditor(); }
+    window.deleteFromCard = function(ev,i){ ev.stopPropagation(); if(!confirm('حذف هذه الصفحة؟')) return; pages.splice(i,1); if(pages.length===0) createPage(); saveAll(); renderAll(); showToast('تم الحذف','danger'); }
+
+    // utils
+    function stripHtml(s){ return (s||'').replace(/<[^>]*>/g,' '); }
+    function stripText(s,len){ const t = stripHtml(s||'').trim(); return t.length>len? t.slice(0,len-1)+'…': t; }
+    function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    function sanitizeFileName(n){ return (n||'page').replace(/[^0-9a-zA-Z\-\u0600-\u06FF_. ]/g,'').slice(0,120).trim().replace(/\s+/g,'_'); }
+
+    // insert line at caret
+    function insertLine(){ const sel=window.getSelection(); if(sel && sel.rangeCount){ const r=sel.getRangeAt(0); const p=document.createElement('p'); p.innerHTML='&nbsp;'; r.collapse(false); r.insertNode(p); r.setStartAfter(p); r.setEndAfter(p); sel.removeAllRanges(); sel.addRange(r); showToast('تم إضافة سطر','info'); return; } editorArea.insertAdjacentHTML('beforeend','<p>&nbsp;</p>'); showToast('تم إضافة سطر','info'); }
+
+    function restorePrev(){ if(currentIndex===null) return showToast('اختر صفحة','danger'); const p=pages[currentIndex]; if(!p.prevContent) return showToast('لا توجد نسخة سابقة','danger'); if(!confirm('استرجاع النسخة السابقة؟')) return; editorArea.innerHTML = p.prevContent; p.content = p.prevContent; p.updated = now(); saveAll(); showToast('تم الاسترجاع','info'); renderAll(); }
+
+    function markDirty(){ document.getElementById('status').textContent='حالة: لم تحفظ التغييرات'; }
+
+    // toast
+    let toastTimer=null; function showToast(text,type='info'){ clearTimeout(toastTimer); toastEl.className='toast show '+(type==='success'?'success':type==='danger'?'danger':'info'); toastIcon.textContent = type==='success'?'✓':type==='danger'?'✖':'⤺'; toastText.textContent = text; toastEl.style.pointerEvents='auto'; toastTimer=setTimeout(()=>{ toastEl.className='toast'; toastEl.style.pointerEvents='none'; },2000); }
+
+    // file export/import helpers
+    function download(data,filename,type){ const blob=new Blob([data],{type:type||'application/octet-stream'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+
+    function exportCurrentPDF(){ if(currentIndex===null) return showToast('اختر صفحة','danger'); const p=pages[currentIndex]; const el=document.createElement('div'); el.innerHTML = `<div style="padding:20px;font-family:Arial;color:#041226;background:white"><h1>${escapeHtml(p.title)}</h1>${p.content}</div>`; html2pdf().set({margin:0.6,filename:`${sanitizeFileName(p.title)}.pdf`,html2canvas:{scale:2},jsPDF:{unit:'in',format:'a4',orientation:'portrait'}}).from(el).save(); }
+
+    // init run
+    init();
+  </script>
+</body>
+</html>
